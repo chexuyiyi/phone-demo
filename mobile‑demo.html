@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh‑CN">
+<head>
+<meta charset="UTF‑8">
+<meta name="viewport" content="width=device‑width, initial‑scale=1.0">
+<title>小手机｜人物海报Demo</title>
+<style>
+*{margin:0;padding:0;box‑sizing:border‑box;}
+body{background:#181820;font‑family:system‑ui,‑apple‑system,Helvetica,Arial,sans‑serif;color:#fff;padding:20px 12px;}
+
+/* =========【小手机外壳样式】========= */
+.phone‑wrap{max‑width:420px;margin:0 auto;border:12px #222 solid;border‑radius:40px;overflow:hidden;background:#0b0b10;position:relative;}
+.phone‑screen{width:100%;min‑height:720px;padding:16px;}
+.phone‑statusbar{height:28px;display:flex;justify‑content:space‑between;align‑items:center;font‑size:12px;color:#ccc;padding:0 8px;}
+
+/* 消息列表示例 */
+.msg‑list{margin‑top:16px;}
+.msg‑item{display:flex;gap:10px;align‑items:center;padding:10px 8px;border‑bottom:1px rgba(255,255,255,0.08) solid;cursor:pointer;}
+/* 消息头像：心形改为圆角矩形 */
+.msg‑avatar{width:46px;height:46px;border‑radius:14px;overflow:hidden;border:2px rgba(255,255,255,0.6) solid;flex‑shrink:0;}
+.msg‑avatar img{width:100%;height:100%;object‑fit:cover;}
+.msg‑text{flex:1;}
+.msg‑name{font‑size:14px;margin‑bottom:2px;}
+.msg‑preview{font‑size:11px;color:#aaa;}
+
+/* =========【人物弹窗容器】========= */
+.character‑detail‑modal{position:fixed;inset:0;z‑index:9999;display:flex;align‑items:center;justify‑content:center;}
+.character‑detail‑mask{position:absolute;inset:0;background:rgba(0,0,0,0.6);backdrop‑filter:blur(4px);}
+.character‑detail‑box{position:relative;width:92%;max‑width:400px;background:#0f0f16;border‑radius:18px;overflow:hidden;}
+.character‑topbar{display:flex;gap:8px;padding:10px;}
+.character‑topbar button{flex:1;height:36px;border:none;border‑radius:8px;background:#272733;color:#fff;cursor:pointer;}
+.hidden{display:none !important;}
+
+/* =========【人物海报核心模板 + 双图切换 + 挡脸修复】========= */
+.cenConfig_mag_wrapper{position:relative;width:100%;color:#fff;background:transparent;‑webkit‑tap‑highlight‑color:transparent;}
+.Cmtt_ghost_card{position:relative;width:100%;height:460px;background:transparent;overflow:hidden;cursor:pointer;transition:height 0.8s cubic‑bezier(0.25,1,0.5,1);}
+.cenConfig_mag_wrapper.is‑open .Cmtt_ghost_card{height:1020px;}
+
+.mag_hollow_vertical_text{position:absolute;bottom:580px;right:12px;font‑size:62px;font‑weight:900;color:transparent;‑webkit‑text‑stroke:1px rgba(255,255,255,0.2);writing‑mode:vertical‑rl;letter‑spacing:3px;display:none;z‑index:2;pointer‑events:none;}
+.cenConfig_mag_wrapper.is‑open .mag_hollow_vertical_text{display:block;}
+
+.Tt_hero_container{position:relative;top:240px;left:50%;transform:translate(‑50%,‑50%);width:84%;height:360px;transition:all 0.8s cubic‑bezier(0.25,1,0.5,1);z‑index:5;}
+.cenConfig_mag_wrapper.is‑open .Tt_hero_container{top:240px;left:24%;width:40%;height:400px;}
+
+.cover‑img,.full‑img{position:absolute;top:0;left:0;width:100%;height:100%;transition:opacity 0.7s cubic‑bezier(0.25,1,0.5,1);object‑fit:cover;}
+/* 小卡片封面图：向上偏移，露出眼睛苹果 */
+.cover‑img{opacity:0;object‑position:center 20%;
+‑webkit‑mask‑image:radial‑gradient(circle at 50% 50%,rgba(0,0,0,1) 30%,rgba(0,0,0,0.5)70%,rgba(0,0,0,0)95%);
+mask‑image:radial‑gradient(circle at 50% 50%,rgba(0,0,0,1) 30%,rgba(0,0,0,0.5)70%,rgba(0,0,0,0)95%);
+filter:brightness(0.95);
+}
+.cenConfig_mag_wrapper.in‑view .cover‑img{animation:Z_CONFIG_fadeIn 1.2s ease forwards 0.2s;}
+
+.full‑img{opacity:0;pointer‑events:none;filter:brightness(0.85);
+‑webkit‑mask‑image:linear‑gradient(to right,rgba(0,0,0,1)20%,rgba(0,0,0,0.4)75%,rgba(0,0,0,0)100%),linear‑gradient(to bottom,rgba(0,0,0,0)0%,rgba(0,0,0,1)20%,rgba(0,0,0,1)80%,rgba(0,0,0,0)100%);
+mask‑image:linear‑gradient(to right,rgba(0,0,0,1)20%,rgba(0,0,0,0.4)75%,rgba(0,0,0,0)100%),linear‑gradient(to bottom,rgba(0,0,0,0)0%,rgba(0,0,0,1)20%,rgba(0,0,0,1)80%,rgba(0,0,0,0)100%);
+}
+
+/* 展开状态切换透明度 */
+.cenConfig_mag_wrapper.is‑open .cover‑img{opacity:0;pointer‑events:none;}
+.cenConfig_mag_wrapper.is‑open .full‑img{opacity:1;pointer‑events:auto;}
+
+.Tt_corner_border{position:absolute;width:14px;height:14px;border:2px #fff solid;pointer‑events:none;z‑index:6;transition:all 0.8s cubic‑bezier(0.25,1,0.5,1);}
+.corner_tl{top:‑5px;left:‑5px;border‑right:none;border‑bottom:none;}
+.corner_br{bottom:‑5px;right:‑5px;border‑left:none;border‑top:none;}
+
+.Mg_content_layer{position:absolute;inset:0;padding:26px 18px;display:flex;flex‑direction:column;z‑index:20;pointer‑events:none;transition:opacity 0.5s;}
+.Sx_team_head_v4{margin‑top:220px;font‑size:13px;letter‑spacing:1px;opacity:0;transform:translateY(14px);text‑shadow:0 2px 4px #000;}
+.cenConfig_mag_wrapper.in‑view .Sx_team_head_v4{animation:Z_CONFIG_slideUp 0.6s ease forwards 0.8s;}
+.Tuan_init_role_v4{font‑size:11px;display:flex;gap:6px;margin‑bottom:12px;opacity:0;transform:translateY(14px);text‑shadow:0 2px 4px #000;}
+.cenConfig_mag_wrapper.in‑view .Tuan_init_role_v4{animation:Z_CONFIG_slideUp 0.6s ease forwards 1s;}
+.cold_tank_tags{display:flex;gap:6px;margin‑bottom:20px;opacity:0;transform:translateY(14px);}
+.cenConfig_mag_wrapper.in‑view .cold_tank_tags{animation:Z_CONFIG_slideUp 0.6s ease forwards 1.2s;}
+.cenConfig_tag_box_v4{border:1px rgba(255,255,255,0.6) solid;padding:3px 7px;font‑size:9px;}
+.Z_CONFIG_main_name{font‑size:32px;font‑weight:900;border‑left:3px #fff solid;padding‑left:10px;margin‑bottom:12px;text‑shadow:‑2px ‑2px 0 rgba(245,245,220,0.7),3px 3px 0 rgba(80,180,255,0.6);opacity:0;transform:translateX(‑18px);}
+.cenConfig_mag_wrapper.in‑view .Z_CONFIG_main_name{animation:Ks_dropFade 0.8s ease forwards 1.4s;}
+.Cmtt_paragraph{font‑size:11px;line‑height:1.6;max‑width:85%;opacity:0;text‑shadow:0 1px 3px #000;}
+.cenConfig_mag_wrapper.in‑view .Cmtt_paragraph{animation:Z_CONFIG_fadeIn 0.8s ease forwards 1.6s;}
+.cenConfig_mag_wrapper.is‑open .Mg_content_layer{opacity:0 !important;pointer‑events:none;}
+
+.Sx_mag_panel{position:absolute;top:26px;right:0;width:60%;height:400px;padding:8px 12px;transform:translateX(110%);transition:transform 0.8s cubic‑bezier(0.25,1.25,0.5,1);z‑index:40;overflow:hidden;}
+.cenConfig_mag_wrapper.is‑open .Sx_mag_panel{transform:translateX(0);}
+.mag_title_wrapper{display:flex;align‑items:flex‑end;gap:6px;margin‑bottom:4px;}
+.mag_title_large{font‑size:26px;font‑weight:900;letter‑spacing:1px;}
+.mag_title_pinyin{font‑size:9px;opacity:0.8;}
+.mag_subtitle{font‑size:11px;opacity:0.9;margin‑bottom:10px;}
+.mag_sep_line{font‑size:8px;letter‑spacing:2px;padding:3px 0;border‑top:1px rgba(255,255,255,0.2) solid;border‑bottom:1px rgba(255,255,255,0.2) solid;margin‑bottom:10px;opacity:0.4;}
+.mag_flex_row{display:flex;gap:8px;margin‑bottom:10px;}
+.mag_quote_text{flex:1;font‑size:10px;font‑style:italic;border‑left:2px #fff solid;padding‑left:6px;opacity:0.8;}
+.mag_highlight_box{border:1px #fff solid;padding:1px 4px;font‑size:12px;font‑weight:bold;}
+.mag_detail_row{display:flex;justify‑content:space‑between;border‑bottom:1px rgba(255,255,255,0.2) solid;padding‑bottom:4px;margin‑bottom:10px;}
+.mag_bday{font‑size:10px;}
+.mag_height{font‑size:14px;font‑weight:bold;}
+.cold_tank_row{margin‑bottom:6px;padding‑bottom:4px;border‑bottom:1px rgba(255,255,255,0.1) solid;}
+.cold_tank_label{font‑size:8px;opacity:0.5;margin‑bottom:2px;}
+.cold_tank_val{font‑size:10px;}
+.like_dislike_container{display:flex;flex‑direction:column;gap:6px;margin‑top:4px;}
+.like_dislike_item{display:flex;gap:6px;font‑size:10px;}
+.hollow_tag{background:#fff;color:#000;font‑size:8px;padding:1px 4px;font‑weight:bold;mix‑blend‑mode:screen;}
+.deco_bottom_grid{display:flex;justify‑content:space‑between;align‑items:flex‑end;margin‑top:12px;}
+.deco_left__text{font‑family:monospace;font‑size:8px;opacity:0.4;line‑height:1.1;}
+.deco_right_barcode_area{display:flex;flex‑direction:column;align‑items:flex‑end;gap:2px;}
+.barcode_svg{width:70px;height:14px;opacity:0.25;}
+.barcode_label{font‑size:8px;font‑family:monospace;letter‑spacing:1px;}
+
+.mag_bottom_experience_area{position:absolute;bottom:70px;left:16px;right:16px;transform:translateY(120%);opacity:0;pointer‑events:none;transition:transform 0.8s,opacity 0.8s;z‑index:50;}
+.cenConfig_mag_wrapper.is‑open .mag_bottom_experience_area{transform:translateY(0);opacity:1;pointer‑events:auto;}
+.mag_typing_quote_box{display:flex;align‑items:center;justify‑content:center;gap:6px;margin‑bottom:16px;}
+.quote_bracket{font‑size:24px;color:transparent;‑webkit‑text‑stroke:1px rgba(255,255,255,0.4);}
+.mag_typing_text{font‑size:12px;letter‑spacing:1px;border‑right:2px rgba(255,255,255,0.7) solid;padding‑right:3px;white‑space:nowrap;}
+.cenConfig_mag_wrapper.is‑open .mag_typing_text{animation:typing_effect_v4 2s steps(9) forwards,blink_caret_v4 0.75s step‑end infinite;}
+@keyframes typing_effect_v4{from{width:0;}to{width:140px;}}
+@keyframes blink_caret_v4{50%{border‑color:transparent;}}
+
+.mag_exp_divider{display:flex;align‑items:center;justify‑content:space‑between;margin‑bottom:4px;position:relative;}
+.exp_line{flex:1;height:1px;background:rgba(255,255,255,0.4);}
+.mag_zh_hollow_bg{position:absolute;left:50%;top:50%;transform:translate(‑50%,‑50%);font‑size:22px;font‑weight:900;letter‑spacing:5px;color:rgba(255,255,255,0.12);z‑index:1;pointer‑events:none;white‑space:nowrap;}
+.exp_divider_title{font‑size:9px;font‑weight:bold;padding:0 8px;z‑index:2;}
+.exp_divider_hint{position:absolute;right:30px;top:‑10px;font‑size:7px;opacity:0.5;}
+.exp_parallelograms{display:flex;gap:2px;margin‑left:4px;}
+.para_item{width:5px;height:7px;background:#fff;transform:skewX(‑20deg);}
+
+.mag_exp_scroll_container{display:flex;gap:10px;overflow‑x:auto;padding‑bottom:4px;margin‑bottom:12px;scroll‑snap‑type:x mandatory;}
+.mag_exp_card{flex:0 0 92%;border:1px rgba(255,255,255,0.6) solid;padding:8px;height:110px;display:flex;flex‑direction:column;}
+.exp_node_header{font‑size:9px;font‑weight:bold;border‑bottom:1px rgba(255,255,255,0.3) solid;padding‑bottom:3px;margin‑bottom:4px;}
+.exp_sub_val{font‑size:9px;line‑height:1.4;opacity:0.9;}
+
+.friends_section_container{display:flex;flex‑direction:column;gap:8px;}
+.friend_card_wrap{width:100%;height:74px;border:1px rgba(255,255,255,0.6) solid;padding:6px;display:flex;align‑items:center;position:relative;overflow:hidden;transition:all 0.65s cubic‑bezier(0.25,1,0.5,1);}
+.friend_hollow_name_bg{position:absolute;font‑size:22px;color:transparent;‑webkit‑text‑stroke:1px rgba(255,255,255,0.07);pointer‑events:none;z‑index:0;}
+.friend_avatar_container{width:56px;height:56px;flex‑shrink:0;margin‑right:10px;clip‑path:polygon(15% 0,100% 0,100% 85%,85% 100%,0 100%,0 15%);position:relative;z‑index:2;}
+.friend_avatar_img{width:100%;height:100%;object‑fit:cover;filter:grayscale(100%);transition:filter 0.65s;}
+.friend_card_wrap.is‑active .friend_avatar_img{filter:grayscale(0%);}
+.friend_info_front{flex:1;display:flex;flex‑direction:column;justify‑content:center;z‑index:2;height:100%;overflow:hidden;}
+.friend_name_row{display:flex;gap:6px;margin‑bottom:3px;}
+.friend_card_wrap.is‑active .friend_name_row{opacity:0;transform:translateY(‑6px);height:0;overflow:hidden;margin:0;}
+.friend_name{font‑size:11px;font‑weight:bold;}
+.friend_tags{display:flex;gap:3px;}
+.friend_tag_mini{border:1px rgba(255,255,255,0.4) solid;font‑size:7px;padding:1px 3px;}
+.friend_quote{font‑size:9px;font‑style:italic;opacity:0.8;}
+.friend_card_wrap.is‑active .friend_quote{display:none;opacity:0;}
+.friend_detail_scrollable{display:none;height:52px;overflow‑y:auto;font‑size:9px;opacity:0;transform:translateY(6px);transition:all 0.65s;}
+.friend_card_wrap.is‑active .friend_detail_scrollable{display:block;opacity:1;transform:translateY(0);}
+
+@keyframes Z_CONFIG_fadeIn{to{opacity:1;}}
+@keyframes Z_CONFIG_slideUp{to{opacity:1;transform:translateY(0);}}
+@keyframes Ks_dropFade{to{opacity:1;transform:translateX(0);}}
+</style>
+</head>
+<body>
+
+<div class="phone‑wrap">
+    <div class="phone‑statusbar">
+        <span>11:30</span>
+        <span>● ● ●</span>
+    </div>
+    <div class="phone‑screen">
+        <div class="msg‑list">
+            <div class="msg‑item" id="openCharBtn">
+                <div class="msg‑avatar">
+                    <img src="cover.jpg" alt="头像">
+                </div>
+                <div class="msg‑text">
+                    <div class="msg‑name">车叙</div>
+                    <div class="msg‑preview">点击头像打开人物详情海报</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="characterDetailModal" class="character‑detail‑modal hidden">
+    <div class="character‑detail‑mask"></div>
+    <div class="character‑detail‑box">
+        <div class="character‑topbar">
+            <button class="close‑modal">关闭</button>
+        </div>
+
+        <div class="cenConfig_mag_wrapper" id="censy_mag_v4_core">
+            <div class="Cmtt_ghost_card" id="card_trigger_event">
+                <div class="mag_hollow_vertical_text">CHE XU</div>
+
+                <div class="Tt_hero_container">
+                    <div class="Tt_corner_border corner_tl"></div>
+                    <img src="" class="cover‑img" id="censy_cover_img" alt="角色封面">
+                    <img src="" class="full‑img" id="censy_full_img" alt="角色详情">
+                    <div class="Tt_corner_border corner_br"></div>
+                </div>
+
+                <div class="Mg_content_layer">
+                    <div class="Sx_team_head_v4">FENGZHENG GROUP</div>
+                    <div class="Tuan_init_role_v4">EXECUTIVE <span>/ 专务</span></div>
+                    <div class="cold_tank_tags">
+                        <div class="cenConfig_tag_box_v4">#CX‑07</div>
+                        <div class="cenConfig_tag_box_v4">183CM</div>
+                        <div class="cenConfig_tag_box_v4">26YRS</div>
+                    </div>
+                    <div class="Z_CONFIG_main_name">车叙</div>
+                    <div class="Cmtt_paragraph">Silent and restrained, acting far more than speaking. He completes demands at the bare minimum, holding old secrets deep inside.</div>
+                </div>
+
+                <div class="Sx_mag_panel" id="censy_mag_panel">
+                    <div class="mag_title_wrapper">
+                        <div class="mag_title_large">车叙</div>
+                        <div class="mag_title_pinyin">CHE XU</div>
+                    </div>
+                    <div class="mag_subtitle">风正集团 / 专务</div>
+                    <div class="mag_sep_line">CONFIDENTIAL FILE</div>
+                    <div class="mag_flex_row">
+                        <div class="mag_quote_text">冷静克制，习惯用行动代替言语。</div>
+                        <div class="mag_highlight_box">ISFJ</div>
+                    </div>
+                    <div class="mag_detail_row">
+                        <div class="mag_bday">10.19 / 天秤座</div>
+                        <div class="mag_height">183 CM</div>
+                    </div>
+                    <div class="cold_tank_row">
+                        <div class="cold_tank_label">对外身份</div>
+                        <div class="cold_tank_val">风正集团专务</div>
+                    </div>
+                    <div class="cold_tank_row">
+                        <div class="cold_tank_label">外貌</div>
+                        <div class="cold_tank_val">冷白皮，黑色蓬松短发，眼神淡漠。</div>
+                    </div>
+                    <div class="cold_tank_row" style="border‑bottom:none;">
+                        <div class="cold_tank_label">喜恶</div>
+                        <div class="like_dislike_container">
+                            <div class="like_dislike_item">
+                                <div class="hollow_tag">喜好</div>
+                                <span>桂花蜜糖</span>
+                            </div>
+                            <div class="like_dislike_item">
+                                <div class="hollow_tag">厌恶</div>
+                                <span>无</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="deco_bottom_grid">
+                        <div class="deco_left__text">fengzheng sys.cx<br>pt.2026</div>
+                        <div class="deco_right_barcode_area">
+                            <svg class="barcode_svg" viewBox="0 0 100 20">
+<rect x="0" y="0" width="3" height="20" fill="#fff" /><rect x="5" y="0" width="1" height="20" fill="#fff" /><rect x="8" y="0" width="4" height="20" fill="#fff" /><rect x="14" y="0" width="2" height="20" fill="#fff" /><rect x="18" y="0" width="1" height="20" fill="#fff" /><rect x="22" y="0" width="5" height="20" fill="#fff" /><rect x="29" y="0" width="2" height="20" fill="#fff" /><rect x="33" y="0" width="3" height="20" fill="#fff" /><rect x="38" y="0" width="1" height="20" fill="#fff" /><rect x="42" y="0" width="4" height="20" fill="#fff" /><rect x="48" y="0" width="2" height="20" fill="#fff" /><rect x="52" y="0" width="1" height="20" fill="#fff" /><rect x="56" y="0" width="6" height="20" fill="#fff" /><rect x="64" y="0" width="2" height="20" fill="#fff" /><rect x="68" y="0" width="3" height="20" fill="#fff" /><rect x="73" y="0" width="1" height="20" fill="#fff" /><rect x="76" y="0" width="4" height="20" fill="#fff" /><rect x="82" y="0" width="2" height="20" fill="#fff" /><rect x="86" y="0" width="1" height="20" fill="#fff" /><rect x="90" y="0" width="5" height="20" fill="#fff" /><rect x="97" y="0" width="3" height="20" fill="#fff" />
+                            </svg>
+                            <div class="barcode_label">CODE‑CX07</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mag_bottom_experience_area" id="censy_bottom_exp">
+                    <div class="mag_typing_quote_box">
+                        <span class="quote_bracket">“</span>
+                        <div class="mag_typing_text">如果我没猜错小姐，您在笑吧？</div>
+                        <span class="quote_bracket">”</span>
+                    </div>
+                    <div class="mag_exp_divider">
+                        <div class="mag_zh_hollow_bg">过往经历</div>
+                        <div class="exp_line"></div>
+                        <div class="exp_divider_title">PAST EXPERIENCE</div>
+                        <div class="exp_divider_hint">(右滑)</div>
+                        <div class="exp_line"></div>
+                        <div class="exp_parallelograms"><div class="para_item"></div><div class="para_item"></div><div class="para_item"></div></div>
+                    </div>
+                    <div class="mag_exp_scroll_container">
+                        <div class="mag_exp_card">
+                            <div class="exp_node_header">节点一：福利机构一瞥</div>
+                            <div class="exp_scrollable_content"><div class="exp_sub_val">幼年福利院那一面，一块桂花姜糖，成为埋藏心底的印记。</div></div>
+                        </div>
+                    </div>
+                    <div class="mag_exp_divider" style="margin‑top:12px;">
+                        <div class="mag_zh_hollow_bg">人物关系</div>
+                        <div class="exp_parallelograms" style="margin‑left:0;margin‑right:4px;"><div class="para_item"></div><div class="para_item"></div><div class="para_item"></div></div>
+                        <div class="exp_divider_title">RELATIONSHIP</div>
+                        <div class="exp_line"></div>
+                    </div>
+                    <div class="friends_section_container">
+                        <div class="friend_card_wrap">
+                            <div class="friend_hollow_name_bg" style="right:6px;bottom:2px;">YOU</div>
+                            <div class="friend_avatar_container"><img src="cover.jpg" class="friend_avatar_img"></div>
+                            <div class="friend_info_front">
+                                <div class="friend_name_row"><div class="friend_name">你</div><div class="friend_tags"><div class="friend_tag_mini">对手</div></div></div>
+                                <div class="friend_quote">屏幕两端，目光相撞。</div>
+                                <div class="friend_detail_scrollable">旧识，怨偶，怀疑者。幼年的糖，长大后的纠缠拉扯。</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const modal = document.getElementById('characterDetailModal');
+const wrapper = document.getElementById('censy_mag_v4_core');
+const cardTrigger = document.getElementById('card_trigger_event');
+const openBtn = document.getElementById('openCharBtn');
+const closeBtn = document.querySelector('.close‑modal');
+const mask = document.querySelector('.character‑detail‑mask');
+
+const coverImg = document.querySelector('#censy_cover_img');
+const fullImg = document.querySelector('#censy_full_img');
+coverImg.src = "cover.jpg";
+fullImg.src = "full.jpg";
+
+function openModal(){
+    modal.classList.remove('hidden');
+    wrapper.classList.remove('is‑open');
+    wrapper.classList.add('in‑view');
+}
+function closeModal(){
+    modal.classList.add('hidden');
+}
+
+openBtn.addEventListener('click',openModal);
+cardTrigger.addEventListener('click',function(e){
+    if(e.target.closest('#censy_mag_panel')||e.target.closest('#censy_bottom_exp')||e.target.closest('.friend_card_wrap')) return;
+    wrapper.classList.toggle('is‑open');
+})
+closeBtn.addEventListener('click',closeModal);
+mask.addEventListener('click',closeModal);
+
+document.querySelectorAll('.friend_card_wrap').forEach(card=>{
+    card.addEventListener('click',function(e){
+        e.stopPropagation();
+        this.classList.toggle('is‑active');
+    })
+})
+
+if('IntersectionObserver' in window){
+    const ob = new IntersectionObserver((entries)=>{
+        entries.forEach(en=>{
+            if(en.isIntersecting){en.target.classList.add('in‑view');}
+        })
+    },{threshold:0.1});
+    ob.observe(wrapper);
+}else{wrapper.classList.add('in‑view');}
+</script>
+
+</body>
+</html>
